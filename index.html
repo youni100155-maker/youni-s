@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>吃播怎麼播？如何看？軍人解讀吃播初探｜碩士學位論文計畫口試</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F8F7F4',
+            navy: {
+              DEFAULT: '#1B2A4A',
+              light: '#2C3F66',
+              dark: '#111B30',
+              muted: '#4A5878'
+            },
+            amberwarm: {
+              DEFAULT: '#C86D3B',
+              light: '#D4883A',
+              soft: '#F4E8DE'
+            },
+            ink: '#1E2430'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'Georgia', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #161F33;
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
+      color: #1E2430;
+      overflow: hidden;
+    }
+
+    /* 簡報舞台 16:9 響應式置中容器 */
+    #deck-stage {
+      width: 100%;
+      height: calc(100vh - 64px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .slide-frame {
+      width: 100%;
+      max-width: 1280px;
+      height: 100%;
+      max-height: 720px;
+      aspect-ratio: 16 / 9;
+      background-color: #F8F7F4;
+      border-radius: 16px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 900px) {
+      #deck-stage {
+        padding: 8px;
+        height: calc(100vh - 60px);
+      }
+      .slide-frame {
+        aspect-ratio: auto;
+        max-height: 100%;
+        border-radius: 12px;
+      }
+    }
+
+    /* 投影片切換動畫 */
+    .slide-content {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      padding: 28px 48px 24px 48px;
+      animation: slideFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @media (max-width: 768px) {
+      .slide-content {
+        padding: 20px 20px 18px 20px;
+      }
+    }
+
+    @keyframes slideFadeIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 卡片 Hover 效果 */
+    .academic-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .academic-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(27, 42, 74, 0.14);
+      border-color: #C86D3B;
+    }
+
+    /* 自訂捲軸 */
+    .slide-content::-webkit-scrollbar,
+    #overview-grid::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .slide-content::-webkit-scrollbar-thumb,
+    #overview-grid::-webkit-scrollbar-thumb {
+      background-color: rgba(27, 42, 74, 0.2);
+      border-radius: 9999px;
+    }
+
+    /* 細緻格紋背景（封面/結尾） */
+    .bg-subtle-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* 隱藏/顯示目錄彈窗 */
+    #overview-modal {
+      transition: opacity 0.22s ease;
+    }
+  </style>
+</head>
+<body class="select-none">
+
+  <!-- 簡報主舞台 -->
+  <main id="deck-stage">
+    <div id="slide-frame" class="slide-frame">
+
+      <!-- 頂部低調章節導航列 -->
+      <header id="slide-header" class="flex items-center justify-between px-6 md:px-12 py-3 border-b border-navy/10 bg-paper/95 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="inline-block w-2 h-2 rounded-full bg-amberwarm shrink-0"></span>
+          <span id="header-chapter" class="text-xs md:text-sm font-medium tracking-wider text-navy-muted truncate"></span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1.5" id="chapter-pills">
+          <!-- JS 動態渲染章節快速導航 -->
+        </div>
+        <div class="text-xs font-medium text-navy/60 tracking-widest shrink-0">
+          <span id="header-page-num">1 / 24</span>
+        </div>
+      </header>
+
+      <!-- 投影片動態內容區 -->
+      <section id="slide-content" class="slide-content"></section>
+
+      <!-- 底部細緻裝飾頁尾（僅非封面/結尾顯示） -->
+      <footer id="slide-footer" class="px-6 md:px-12 py-2.5 border-t border-navy/10 flex items-center justify-between text-[11px] text-navy/50 shrink-0 bg-paper">
+        <span class="truncate">吃播怎麼播？如何看？軍人解讀吃播初探</span>
+        <span class="shrink-0 ml-4">國防大學政治作戰學院新聞研究所｜碩士論文計畫口試</span>
+      </footer>
+
+    </div>
+  </main>
+
+  <!-- 底部互動控制列 -->
+  <nav id="control-bar" class="h-[64px] bg-navy-dark border-t border-white/10 px-4 md:px-8 flex items-center justify-between gap-4 relative">
+    <!-- 頂部進度條 -->
+    <div class="absolute top-0 left-0 right-0 h-[3px] bg-white/10">
+      <div id="progress-bar" class="h-full bg-amberwarm transition-all duration-300 ease-out" style="width: 4.16%"></div>
+    </div>
+
+    <!-- 左側：目錄總覽與章節資訊 -->
+    <div class="flex items-center gap-2 md:gap-3">
+      <button id="btn-overview" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs md:text-sm font-medium transition cursor-pointer" title="目錄總覽 (O)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span class="hidden sm:inline">目錄總覽</span>
+      </button>
+      <span id="footer-chapter-badge" class="hidden md:inline-block text-xs text-white/60 tracking-wide truncate max-w-[260px]"></span>
+    </div>
+
+    <!-- 中間：翻頁與頁碼 -->
+    <div class="flex items-center gap-2 md:gap-4">
+      <button id="btn-prev" class="p-2 md:px-4 md:py-2 rounded-lg bg-white/10 hover:bg-amberwarm text-white disabled:opacity-30 disabled:hover:bg-white/10 transition flex items-center gap-1.5 text-sm font-medium cursor-pointer" title="上一頁 (←)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <span class="hidden sm:inline">上一頁</span>
+      </button>
+
+      <div class="text-white font-medium text-sm tracking-widest min-w-[68px] text-center">
+        <span id="current-page" class="text-amberwarm-light font-bold">1</span>
+        <span class="text-white/40 mx-1">/</span>
+        <span class="text-white/80">24</span>
+      </div>
+
+      <button id="btn-next" class="p-2 md:px-4 md:py-2 rounded-lg bg-amberwarm hover:bg-amberwarm-light text-white disabled:opacity-30 disabled:hover:bg-amberwarm transition flex items-center gap-1.5 text-sm font-medium cursor-pointer" title="下一頁 (→ / Space)">
+        <span class="hidden sm:inline">下一頁</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- 右側：全螢幕切換 -->
+    <div class="flex items-center gap-2">
+      <button id="btn-fullscreen" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs md:text-sm font-medium transition cursor-pointer" title="全螢幕模式 (F)">
+        <svg id="icon-fs-enter" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+        <svg id="icon-fs-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9L4 4m0 0v4m0-4h4m7 5l5-5m0 0h-4m4 0v4m-5 7l5 5m0 0v-4m0 4h-4M9 15l-5 5m0 0h4m-4 0v-4"/></svg>
+        <span class="hidden sm:inline" id="fs-label">全螢幕</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 目錄總覽 Modal -->
+  <div id="overview-modal" class="fixed inset-0 bg-navy-dark/90 backdrop-blur-sm z-50 hidden opacity-0 flex flex-col p-6 md:p-10">
+    <div class="max-w-6xl w-full mx-auto flex items-center justify-between mb-6 shrink-0">
+      <div>
+        <h2 class="text-white text-xl md:text-2xl font-serif font-bold tracking-wide">簡報目錄總覽</h2>
+        <p class="text-white/60 text-xs md:text-sm mt-1">點擊任一卡片即可跳轉至該投影片（共 24 頁）</p>
+      </div>
+      <button id="btn-close-overview" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer" aria-label="關閉目錄">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="overview-grid" class="max-w-6xl w-full mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 overflow-y-auto pr-2 pb-6">
+      <!-- JS 動態生成 24 張縮圖卡片 -->
+    </div>
+  </div>
+
+  <script>
+    // 章節導航定義
+    const chapters = [
+      { id: '01', label: '01 研究背景與動機', startSlide: 3 },
+      { id: '02', label: '02 研究目的與問題', startSlide: 8 },
+      { id: '03', label: '03 文獻探討', startSlide: 10 },
+      { id: '04', label: '04 研究方法', startSlide: 14 },
+      { id: '05', label: '05 研究設計', startSlide: 17 },
+      { id: '06', label: '06 研究倫理與預期貢獻', startSlide: 21 }
+    ];
+
+    // 24 頁完整內容資料
+    const slides = [
+      // 1. 封面
+      {
+        chapterId: '',
+        chapterLabel: '封面',
+        title: '吃播怎麼播？如何看？軍人解讀吃播初探',
+        isCover: true,
+        render: () => `
+          <div class="h-full w-full flex flex-col justify-between bg-navy bg-subtle-grid text-white p-8 md:p-14 -m-5 md:-m-[28px_48px_24px_48px] w-[calc(100%+40px)] md:w-[calc(100%+96px)] min-h-[calc(100%+38px)] md:min-h-[calc(100%+52px)] relative overflow-hidden">
+            <div class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-amberwarm/15 blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 flex items-center justify-between flex-wrap gap-2">
+              <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs md:text-sm tracking-widest text-amberwarm-soft">
+                <span class="w-2 h-2 rounded-full bg-amberwarm-light"></span>
+                國防大學政治作戰學院新聞學系新聞研究所
+              </div>
+              <span class="text-xs md:text-sm tracking-[0.2em] text-white/65 font-light">碩士學位論文計畫口試</span>
+            </div>
+
+            <div class="relative z-10 my-auto py-8">
+              <div class="w-16 h-1 bg-amberwarm mb-6 rounded-full"></div>
+              <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[3.4rem] font-black leading-tight tracking-wide text-white">
+                吃播怎麼播？如何看？<br>
+                <span class="text-amberwarm-light">軍人解讀吃播初探</span>
+              </h1>
+              <p class="mt-5 text-sm sm:text-base md:text-lg text-white/75 font-light tracking-wide max-w-3xl leading-relaxed">
+                How to Broadcast and How to Watch? A Preliminary Study on Military Personnel’s Interpretation of Mukbang
+              </p>
+            </div>
+
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/15 pt-6">
+              <div class="flex flex-wrap gap-x-8 gap-y-2 text-sm md:text-base">
+                <div>
+                  <span class="text-white/50 text-xs block tracking-widest">研究生</span>
+                  <span class="font-medium tracking-wider">許曜年</span>
+                </div>
+                <div>
+                  <span class="text-white/50 text-xs block tracking-widest">指導教授</span>
+                  <span class="font-medium tracking-wider">謝奇任 教授</span>
+                </div>
+              </div>
+              <div class="text-xs md:text-sm text-white/60 tracking-[0.18em]">
+                中華民國 115 年 11 月
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 2. 簡報大綱
+      {
+        chapterId: '',
+        chapterLabel: '簡報大綱',
+        title: '今天報告的六個部分',
+        render: () => `
+          <div class="h-full flex flex-col justify-center">
+            <div class="mb-6">
+              <span class="text-xs font-bold tracking-[0.2em] text-amberwarm uppercase">AGENDA</span>
+              <h2 class="font-serif text-3xl md:text-4xl font-bold text-navy mt-1">簡報大綱</h2>
+              <p class="text-sm text-navy-muted mt-1">今天報告的六個部分（點擊卡片可直接跳轉至該章節）</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+              ${[
+                { num: '01', title: '研究背景與動機', desc: '吃播是什麼？為什麼關注軍人？', target: 3 },
+                { num: '02', title: '研究目的與問題', desc: '三個目的、兩個研究問題', target: 8 },
+                { num: '03', title: '文獻探討', desc: '三個學術社群、媒介化理論、分析方法', target: 10 },
+                { num: '04', title: '研究方法', desc: '時間流分析法＋半結構式深度訪談', target: 14 },
+                { num: '05', title: '研究設計', desc: '4個節目12支影片、9位受訪軍官', target: 17 },
+                { num: '06', title: '研究倫理與預期貢獻', desc: '如何保護受訪者、研究的價值', target: 21 }
+              ].map(item => `
+                <button onclick="goToSlide(${item.target})" class="academic-card text-left bg-white border border-navy/10 rounded-xl p-5 md:p-6 shadow-sm group cursor-pointer flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-3">
+                      <span class="font-serif text-3xl font-black text-amberwarm/90 group-hover:text-amberwarm transition">${item.num}</span>
+                      <span class="w-7 h-7 rounded-full bg-paper flex items-center justify-center text-navy/40 group-hover:bg-amberwarm group-hover:text-white transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                      </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-navy group-hover:text-amberwarm transition">${item.title}</h3>
+                    <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">${item.desc}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `
+      },
+
+      // 3. 吃播是什麼？
+      {
+        chapterId: '01',
+        chapterLabel: '第一章｜研究背景',
+        title: '吃播（Mukbang）是什麼？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究背景</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">吃播（Mukbang）是什麼？</h2>
+            </div>
+
+            <div class="bg-navy text-white rounded-2xl p-6 md:p-8 shadow-md relative overflow-hidden">
+              <div class="absolute right-6 top-1/2 -translate-y-1/2 text-8xl font-serif font-black text-white/5 select-none pointer-events-none">食</div>
+              <span class="inline-block text-xs font-bold tracking-widest text-amberwarm-light bg-white/10 px-3 py-1 rounded-full mb-3">一句話說明</span>
+              <p class="font-serif text-2xl md:text-3xl font-bold leading-snug">
+                把鏡頭從「食物」轉向<span class="text-amberwarm-light">「正在吃的人」</span>
+              </p>
+              <p class="text-sm md:text-base text-white/80 mt-3 leading-relaxed">
+                <strong class="text-white">名稱由來：</strong>韓文「먹는 방송」：吃＋放送，英文音譯為 Mukbang（王艷玲等，2020）
+              </p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                <h3 class="text-base md:text-lg font-bold text-navy">樣貌多元</h3>
+                <span class="text-xs text-navy-muted">依張亞亘（2018）的文本特色分類</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm">
+                  <div class="w-10 h-10 rounded-lg bg-amberwarm-soft text-amberwarm flex items-center justify-center font-bold text-lg mb-3">01</div>
+                  <h4 class="font-bold text-navy text-lg">大胃王</h4>
+                  <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">驚人食量與身材反差</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm">
+                  <div class="w-10 h-10 rounded-lg bg-amberwarm-soft text-amberwarm flex items-center justify-center font-bold text-lg mb-3">02</div>
+                  <h4 class="font-bold text-navy text-lg">ASMR</h4>
+                  <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">放大的咀嚼聲</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm">
+                  <div class="w-10 h-10 rounded-lg bg-amberwarm-soft text-amberwarm flex items-center justify-center font-bold text-lg mb-3">03</div>
+                  <h4 class="font-bold text-navy text-lg">個人特質</h4>
+                  <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">聊天、開箱與評測</p>
+                </div>
+              </div>
+              <p class="text-xs text-navy/55 mt-3">註：以上依張亞亘（2018）的文本特色分類；學者另有依內容主題、敘事風格、主播形象等標準的分類（詳見第二章）。</p>
+            </div>
+          </div>
+        `
+      },
+
+      // 4. 台灣美食影音快速成長
+      {
+        chapterId: '01',
+        chapterLabel: '第一章｜研究背景',
+        title: '台灣美食影音快速成長',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究背景</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">台灣美食影音快速成長</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+              <div class="academic-card bg-white border-t-4 border-t-amberwarm border border-navy/10 rounded-xl p-6 md:p-7 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-paper text-navy-muted">2017 → 2019 年</span>
+                  <div class="font-serif text-4xl md:text-5xl font-black text-navy mt-4">3<span class="text-2xl md:text-3xl text-amberwarm ml-1">倍以上</span></div>
+                  <p class="text-sm md:text-base text-navy font-medium mt-3 leading-relaxed">10萬訂閱以上的美食頻道數量成長</p>
+                </div>
+                <p class="text-xs text-navy/50 mt-5 pt-3 border-t border-navy/10">資料來源：Anny（2019）</p>
+              </div>
+
+              <div class="academic-card bg-white border-t-4 border-t-navy border border-navy/10 rounded-xl p-6 md:p-7 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-paper text-navy-muted">2024 年</span>
+                  <div class="font-serif text-4xl md:text-5xl font-black text-navy mt-4">2,700<span class="text-2xl md:text-3xl text-amberwarm ml-0.5">+</span></div>
+                  <p class="text-sm md:text-base text-navy font-medium mt-3 leading-relaxed">全台與美食相關的 YouTuber 人數</p>
+                </div>
+                <p class="text-xs text-navy/50 mt-5 pt-3 border-t border-navy/10">資料來源：楊千儀（2024）</p>
+              </div>
+
+              <div class="academic-card bg-white border-t-4 border-t-amberwarm-light border border-navy/10 rounded-xl p-6 md:p-7 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-paper text-navy-muted">2025 年</span>
+                  <div class="font-serif text-3xl md:text-[2.6rem] font-black text-navy mt-4 leading-tight">265萬<span class="text-navy/30 font-light mx-1">/</span>180萬</div>
+                  <p class="text-sm md:text-base text-navy font-medium mt-3 leading-relaxed">Joeman ／ 千千的訂閱數</p>
+                </div>
+                <p class="text-xs text-navy/50 mt-5 pt-3 border-t border-navy/10">資料來源：黃聖凱（2025）</p>
+              </div>
+            </div>
+
+            <div class="bg-amberwarm-soft/70 border border-amberwarm/30 rounded-xl px-6 py-4 flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-amberwarm shrink-0"></span>
+              <p class="text-sm md:text-base font-medium text-navy">
+                吃播已從小眾的網路現象，成為台灣影音平台上常見的內容類型。
+              </p>
+            </div>
+          </div>
+        `
+      },
+
+      // 5. 吃播的擴散與形式演變
+      {
+        chapterId: '01',
+        chapterLabel: '第一章｜研究背景',
+        title: '吃播的擴散與形式演變',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究背景</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">吃播的擴散與形式演變</h2>
+            </div>
+
+            <!-- 互動時間軸 -->
+            <div class="bg-white border border-navy/10 rounded-2xl p-5 md:p-6 shadow-sm">
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-4 uppercase">擴散脈絡</div>
+              <div class="relative">
+                <div class="hidden md:block absolute top-5 left-0 right-0 h-0.5 bg-navy/15"></div>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 relative z-10">
+                  ${[
+                    { yr: '1989', loc: '日本', desc: '大胃王綜藝《元祖！大食い王決定戦》' },
+                    { yr: '2014', loc: '韓國', desc: '朴舒妍直播吃飯，吃播主大量出現' },
+                    { yr: '2014底', loc: '中國', desc: '2020年起納入治理' },
+                    { yr: '2015', loc: '北美', desc: '食量爆增、高熱量的在地風格' },
+                    { yr: '2017起', loc: '台灣', desc: '「大胃王」「吃播」搜尋熱度上升' }
+                  ].map(node => `
+                    <div class="flex md:flex-col items-start md:items-center text-left md:text-center gap-3 md:gap-0 group">
+                      <div class="w-10 h-10 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0 border-4 border-paper group-hover:bg-amberwarm transition shadow-sm">
+                        ${node.loc}
+                      </div>
+                      <div class="md:mt-3">
+                        <div class="font-serif font-bold text-amberwarm text-base">${node.yr}</div>
+                        <p class="text-xs md:text-[13px] text-navy-muted mt-1 leading-relaxed">${node.desc}</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- 三種形式卡片 -->
+            <div>
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-3 uppercase">形式演變</div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="academic-card bg-navy text-white rounded-xl p-5 shadow-sm">
+                  <div class="text-amberwarm-light text-xs font-bold tracking-widest mb-1">LIVE</div>
+                  <h4 class="font-bold text-lg">直播</h4>
+                  <p class="text-sm text-white/80 mt-1.5 leading-relaxed">即時互動、留言與打賞</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/15 rounded-xl p-5 shadow-sm">
+                  <div class="text-amberwarm text-xs font-bold tracking-widest mb-1">VOD</div>
+                  <h4 class="font-bold text-navy text-lg">錄播剪輯</h4>
+                  <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">閒暇不固定，可隨時看（王晨，2020）</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/15 rounded-xl p-5 shadow-sm">
+                  <div class="text-amberwarm text-xs font-bold tracking-widest mb-1">SHORTS</div>
+                  <h4 class="font-bold text-navy text-lg">短影音</h4>
+                  <p class="text-sm text-navy-muted mt-1.5 leading-relaxed">數十秒到數分鐘，強化在場感（楊星冉、李靜，2024）</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 6. 研究者身處的軍旅情境
+      {
+        chapterId: '01',
+        chapterLabel: '第一章｜研究動機',
+        title: '研究者身處的軍旅情境',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究動機</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">研究者身處的軍旅情境</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 md:p-6 shadow-sm">
+                <div class="w-10 h-10 rounded-lg bg-navy text-white flex items-center justify-center font-serif font-bold mb-4">01</div>
+                <h3 class="text-lg font-bold text-navy">作息受規範</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">起床、出操、用餐到就寢都有固定時間，休閒時間零碎</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 md:p-6 shadow-sm">
+                <div class="w-10 h-10 rounded-lg bg-navy text-white flex items-center justify-center font-serif font-bold mb-4">02</div>
+                <h3 class="text-lg font-bold text-navy">集體生活</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">寢室、餐廳、辦公場所與同袍共用，私人空間有限</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 md:p-6 shadow-sm">
+                <div class="w-10 h-10 rounded-lg bg-navy text-white flex items-center justify-center font-serif font-bold mb-4">03</div>
+                <h3 class="text-lg font-bold text-navy">不輕易表達情緒</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">重視紀律與服從，壓力常放在心裡（李玉嬋、湯發鉅，2023）</p>
+              </div>
+            </div>
+
+            <div class="bg-navy text-white rounded-2xl p-6 md:p-7 shadow-md border-l-8 border-amberwarm">
+              <div class="text-xs font-bold tracking-widest text-amberwarm-light uppercase mb-1.5">關鍵轉折</div>
+              <h3 class="font-serif text-xl md:text-2xl font-bold">手機成為少數可以自行支配的媒介</h3>
+              <p class="text-sm md:text-base text-white/85 mt-2 leading-relaxed">
+                2013年後逐步開放營區手機、2016年起以 MDM 管制部分功能（呂炯昌，2018）——<span class="text-amberwarm-light font-medium">下勤後滑一段影片，是常見的放鬆方式。</span>
+              </p>
+            </div>
+          </div>
+        `
+      },
+
+      // 7. 既有研究的三個缺口
+      {
+        chapterId: '01',
+        chapterLabel: '第一章｜研究動機',
+        title: '既有研究的三個缺口',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究動機</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">既有研究的三個缺口</h2>
+            </div>
+
+            <div class="space-y-4 my-auto">
+              ${[
+                { num: '1', label: '研究對象', text: '多為一般民眾、都市青年或特定病患，尚未涵蓋軍人。' },
+                { num: '2', label: '研究焦點', text: '多關注觀眾的動機與感受，吃播影片本身如何安排，較少被討論。' },
+                { num: '3', label: '理論視角', text: '既有理論多把吃播當作既定對象，缺少從媒介環境變遷理解吃播的視角。' }
+              ].map(gap => `
+                <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 md:p-7 shadow-sm flex items-center gap-6">
+                  <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-amberwarm text-white font-serif text-3xl font-black flex items-center justify-center shrink-0 shadow-sm">
+                    ${gap.num}
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold tracking-widest text-amberwarm mb-1">${gap.label}</div>
+                    <p class="text-base md:text-xl font-bold text-navy leading-snug">${gap.text}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="h-1"></div>
+          </div>
+        `
+      },
+
+      // 8. 本研究的三個目的
+      {
+        chapterId: '02',
+        chapterLabel: '第一章｜研究目的',
+        title: '本研究的三個目的',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究目的</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">本研究的三個目的</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 md:p-7 shadow-sm flex flex-col">
+                <div class="w-12 h-12 rounded-xl bg-navy text-amberwarm-light font-serif text-2xl font-black flex items-center justify-center mb-5">一</div>
+                <h3 class="text-lg font-bold text-navy leading-snug">描繪吃播影片的段落安排，以及「一起吃」的感覺如何被營造</h3>
+                <p class="text-sm text-navy-muted mt-3 leading-relaxed border-t border-navy/10 pt-3">主播何時聊天、進食、回應觀眾或置入業配；比較不同類型與長短影片。</p>
+              </div>
+
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 md:p-7 shadow-sm flex flex-col">
+                <div class="w-12 h-12 rounded-xl bg-navy text-amberwarm-light font-serif text-2xl font-black flex items-center justify-center mb-5">二</div>
+                <h3 class="text-lg font-bold text-navy leading-snug">呈現軍人在軍旅生活中觀看吃播的情境、感受與矛盾</h3>
+                <p class="text-sm text-navy-muted mt-3 leading-relaxed border-t border-navy/10 pt-3">從勤務、休閒與人際脈絡出發，描述觀看的情境、感受與矛盾。</p>
+              </div>
+
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 md:p-7 shadow-sm flex flex-col">
+                <div class="w-12 h-12 rounded-xl bg-navy text-amberwarm-light font-serif text-2xl font-black flex items-center justify-center mb-5">三</div>
+                <h3 class="text-lg font-bold text-navy leading-snug">釐清軍旅情境是否、以及如何形塑軍人的觀看動機</h3>
+                <p class="text-sm text-navy-muted mt-3 leading-relaxed border-t border-navy/10 pt-3">以一般民眾的動機為參照，看哪些相同、哪些不同、哪些是新的。</p>
+              </div>
+            </div>
+
+            <div class="h-1"></div>
+          </div>
+        `
+      },
+
+      // 9. 研究問題（重點視覺頁面）
+      {
+        chapterId: '02',
+        chapterLabel: '第一章｜研究問題',
+        title: '研究問題',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第一章　研究問題</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">研究問題</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+              <div class="academic-card bg-navy text-white rounded-2xl p-7 md:p-9 shadow-lg flex flex-col justify-between border-t-4 border-amberwarm">
+                <div>
+                  <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-amberwarm-light text-xs font-bold tracking-widest mb-4">問題一｜文本端</span>
+                  <p class="font-serif text-xl md:text-2xl font-bold leading-relaxed">
+                    吃播節目如何在時間流中，重新呈現共食的經驗？
+                  </p>
+                </div>
+                <div class="mt-6 pt-4 border-t border-white/15 text-xs text-white/60">對應研究方法：時間流分析法</div>
+              </div>
+
+              <div class="academic-card bg-white border-2 border-navy rounded-2xl p-7 md:p-9 shadow-lg flex flex-col justify-between border-t-4 border-t-amberwarm">
+                <div>
+                  <span class="inline-block px-3 py-1 rounded-full bg-amberwarm-soft text-amberwarm text-xs font-bold tracking-widest mb-4">問題二｜觀看端</span>
+                  <p class="font-serif text-xl md:text-2xl font-bold text-navy leading-relaxed">
+                    現役軍人如何解讀自身觀看吃播的體驗？其觀看動機與一般民眾的態樣有何差異？
+                  </p>
+                </div>
+                <div class="mt-6 pt-4 border-t border-navy/10 text-xs text-navy-muted">對應研究方法：半結構式深度訪談</div>
+              </div>
+            </div>
+
+            <div class="bg-amberwarm-soft/80 border border-amberwarm/30 rounded-xl px-6 py-4 flex items-center gap-3">
+              <span class="px-2.5 py-1 rounded bg-amberwarm text-white text-xs font-bold shrink-0">名詞小卡</span>
+              <p class="text-sm md:text-base text-navy font-medium">
+                <strong class="font-bold">「時間流」：</strong>影片內各段落依時間排列的順序與節奏
+              </p>
+            </div>
+          </div>
+        `
+      },
+
+      // 10. 吃播研究的三個學術社群
+      {
+        chapterId: '03',
+        chapterLabel: '第二章｜文獻探討',
+        title: '吃播研究的三個學術社群',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第二章　文獻探討</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">吃播研究的三個學術社群</h2>
+            </div>
+
+            <div class="bg-white border border-navy/10 rounded-2xl overflow-hidden shadow-sm my-auto">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-navy text-white text-sm">
+                      <th class="py-4 px-5 font-bold w-1/5">學術社群</th>
+                      <th class="py-4 px-5 font-bold w-2/5">研究偏重</th>
+                      <th class="py-4 px-5 font-bold w-2/5">常用方法</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-navy/10 text-sm md:text-base">
+                    <tr class="hover:bg-paper/70 transition">
+                      <td class="py-5 px-5 font-bold text-navy">國際學界</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">心理與健康：觀看動機、問題性觀看、飲食行為</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">問卷、實驗、大量影片內容分析、範圍回顧</td>
+                    </tr>
+                    <tr class="hover:bg-paper/70 transition">
+                      <td class="py-5 px-5 font-bold text-navy">中國大陸學界</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">受眾心理與文化批判（使用與滿足、景觀社會）</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">以論述為主，平台以 B站 為主</td>
+                    </tr>
+                    <tr class="hover:bg-paper/70 transition">
+                      <td class="py-5 px-5 font-bold text-navy">台灣學界</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">規模較小、跨領域分散</td>
+                      <td class="py-5 px-5 text-navy-muted leading-relaxed">閱聽人訪談、實驗與生理測量、商業問卷</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-navy text-white rounded-xl px-6 py-4 flex items-center gap-3">
+              <span class="px-2.5 py-1 rounded bg-amberwarm text-white text-xs font-bold shrink-0">共同點</span>
+              <p class="text-sm md:text-base font-medium">研究對象多為一般民眾，<span class="text-amberwarm-light font-bold">尚未涵蓋軍人</span>。</p>
+            </div>
+          </div>
+        `
+      },
+
+      // 11. 為什麼選擇媒介化理論？
+      {
+        chapterId: '03',
+        chapterLabel: '第二章｜理論視角',
+        title: '為什麼選擇媒介化理論？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第二章　理論視角</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">為什麼選擇媒介化理論？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="academic-card bg-white border border-navy/15 rounded-2xl p-6 shadow-sm">
+                <div class="text-xs font-bold tracking-widest text-navy-muted uppercase mb-1">Mediation</div>
+                <h3 class="text-xl font-bold text-navy">中介</h3>
+                <p class="text-sm md:text-base text-navy-muted mt-2 leading-relaxed">
+                  透過媒介溝通的「具體行為」，例如一則訊息經由手機傳遞。
+                </p>
+              </div>
+              <div class="academic-card bg-navy text-white rounded-2xl p-6 shadow-sm border-l-4 border-amberwarm">
+                <div class="text-xs font-bold tracking-widest text-amberwarm-light uppercase mb-1">Mediatization</div>
+                <h3 class="text-xl font-bold">媒介化</h3>
+                <p class="text-sm md:text-base text-white/85 mt-2 leading-relaxed">
+                  媒介如何「長期改變」日常的社會與文化實踐（Hjarvard，2013；唐士哲，2014）。
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-3 uppercase">三大維度</div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm border-t-4 border-t-amberwarm">
+                  <h4 class="font-serif font-bold text-lg text-navy">時間</h4>
+                  <p class="text-sm text-navy-muted mt-2 leading-relaxed">收視從固定節目表，轉向隨時可看的個人化使用</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm border-t-4 border-t-navy">
+                  <h4 class="font-serif font-bold text-lg text-navy">空間</h4>
+                  <p class="text-sm text-navy-muted mt-2 leading-relaxed">工作與休閒、私人與公眾的界線變模糊</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm border-t-4 border-t-amberwarm-light">
+                  <h4 class="font-serif font-bold text-lg text-navy">實踐</h4>
+                  <p class="text-sm text-navy-muted mt-2 leading-relaxed">「一起吃飯」被搬到螢幕上完成：<strong class="text-navy">數位共食</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 12. 為什麼採用時間流分析？
+      {
+        chapterId: '03',
+        chapterLabel: '第二章｜分析方法',
+        title: '為什麼採用時間流分析？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第二章　分析方法</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">為什麼採用時間流分析？</h2>
+            </div>
+
+            <div class="bg-white border border-navy/10 rounded-2xl overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-navy text-white text-sm">
+                      <th class="py-3.5 px-5 font-bold">既有做法</th>
+                      <th class="py-3.5 px-5 font-bold">擅長</th>
+                      <th class="py-3.5 px-5 font-bold">看不到整支影片的時間結構</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-navy/10 text-sm">
+                    <tr class="hover:bg-paper/70"><td class="py-3 px-5 font-bold text-navy">量化內容分析</td><td class="py-3 px-5 text-navy-muted">描繪整體分布</td><td class="py-3 px-5 text-amberwarm font-medium">影片被化約為特徵組合</td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-3 px-5 font-bold text-navy">互動與留言分析</td><td class="py-3 px-5 text-navy-muted">呈現觀眾參與</td><td class="py-3 px-5 text-amberwarm font-medium">停留在片段或留言區</td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-3 px-5 font-bold text-navy">詮釋性文本分析</td><td class="py-3 px-5 text-navy-muted">深入解讀意義</td><td class="py-3 px-5 text-amberwarm font-medium">多以整體風格歸納</td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-3 px-5 font-bold text-navy">結合閱聽人設計</td><td class="py-3 px-5 text-navy-muted">連結文本與反應</td><td class="py-3 px-5 text-amberwarm font-medium">著重觀眾反應</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-amberwarm-soft/80 border-l-4 border-amberwarm rounded-xl p-5 shadow-sm">
+              <p class="text-sm md:text-base text-navy leading-relaxed">
+                <strong>時間流分析</strong>源自 Williams（1974/2004）的電視「流」：以時間碼切分段落，看各段落如何先後排列、各占多少時間。
+                <span class="block mt-1.5 font-bold text-navy">研究問題一要看的是「段落如何排列」，只有時間流分析能保留整支影片並呈現時間結構。</span>
+              </p>
+            </div>
+          </div>
+        `
+      },
+
+      // 13. 一般觀眾怎麼描述看吃播的經驗？
+      {
+        chapterId: '03',
+        chapterLabel: '第二章｜閱聽人的解讀',
+        title: '一般觀眾怎麼描述看吃播的經驗？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第二章　閱聽人的解讀</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">一般觀眾怎麼描述看吃播的經驗？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-l-4 border-l-navy">
+                <div class="text-xs font-bold text-amberwarm mb-1">類型 01</div>
+                <h3 class="text-lg font-bold text-navy">陪伴、共食與社群感</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">像有人陪自己吃飯；留言區形成社群</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-l-4 border-l-amberwarm">
+                <div class="text-xs font-bold text-amberwarm mb-1">類型 02</div>
+                <h3 class="text-lg font-bold text-navy">愉悅、放鬆與好奇</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">有趣、新奇、紓壓、正向情緒</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-l-4 border-l-amberwarm-light">
+                <div class="text-xs font-bold text-amberwarm mb-1">類型 03</div>
+                <h3 class="text-lg font-bold text-navy">食慾、代償與飲食經驗</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">彷彿嚐到味道；節食者的代償</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-l-4 border-l-navy-muted">
+                <div class="text-xs font-bold text-amberwarm mb-1">類型 04</div>
+                <h3 class="text-lg font-bold text-navy">矛盾、依賴與負面</h3>
+                <p class="text-sm text-navy-muted mt-2 leading-relaxed">陪伴與孤單交替、越看越宅、難以中斷</p>
+              </div>
+            </div>
+
+            <div class="bg-navy text-white rounded-xl px-6 py-4 text-sm md:text-base leading-relaxed">
+              同一位觀眾可能同時感到被陪伴與孤單、放鬆與罪惡──<span class="text-amberwarm-light font-bold">解讀是矛盾而多層的；軍人的聲音尚未被聽見。</span>
+            </div>
+          </div>
+        `
+      },
+
+      // 14. 時間流分析法：怎麼做？
+      {
+        chapterId: '04',
+        chapterLabel: '第三章 第一節｜研究方法',
+        title: '時間流分析法：怎麼做？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　第一節</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">時間流分析法：怎麼做？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+              <!-- 左：三個分析層次 -->
+              <div class="bg-white border border-navy/10 rounded-2xl p-5 shadow-sm">
+                <div class="text-xs font-bold tracking-widest text-navy-muted mb-3">Williams（1974/2004）三個分析層次</div>
+                <div class="space-y-3">
+                  <div class="p-3.5 rounded-xl bg-paper border border-navy/10 opacity-75">
+                    <div class="font-bold text-sm text-navy">長程分析 <span class="text-xs font-normal text-navy/50 ml-1">（本研究不採用）</span></div>
+                    <p class="text-xs text-navy-muted mt-1">以頻道間的比較為重點，單位通常是「天」</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-amberwarm-soft/60 border border-amberwarm/40">
+                    <div class="font-bold text-sm text-navy">中程分析 <span class="text-xs font-bold text-amberwarm ml-1">● 採用</span></div>
+                    <p class="text-xs text-navy mt-1">以「每個節目」為單位，羅列內容的排序組合</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-amberwarm-soft/60 border border-amberwarm/40">
+                    <div class="font-bold text-sm text-navy">近接分析 <span class="text-xs font-bold text-amberwarm ml-1">● 採用</span></div>
+                    <p class="text-xs text-navy mt-1">以節目的「某個章節」為單位，詳寫內容、對話與影像，觀察每個轉折</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右：本研究運用 -->
+              <div class="bg-navy text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="text-xs font-bold tracking-widest text-amberwarm-light mb-3">本研究的運用</div>
+                  <div class="space-y-4">
+                    <div class="bg-white/10 rounded-xl p-4">
+                      <div class="font-bold text-amberwarm-light text-sm">YouTube 長影片 → 中程分析</div>
+                      <p class="text-xs text-white/85 mt-1.5 leading-relaxed">
+                        千千進食中、小慧就愛吃、那個女生Kiki<br>
+                        片長 7分08秒至46分01秒，列出每支影片的段落與順序
+                      </p>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-4">
+                      <div class="font-bold text-amberwarm-light text-sm">Instagram 短影音 → 近接分析</div>
+                      <p class="text-xs text-white/85 mt-1.5 leading-relaxed">
+                        張譯，片長約3分鐘<br>
+                        以鏡頭與動作的轉換為單位，細看整支影片
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <p class="text-xs text-white/65 mt-3">不採長程分析：吃播不是電視頻道的節目表，分析單位轉為影片內的段落。</p>
+              </div>
+            </div>
+
+            <div class="bg-paper border border-navy/15 rounded-xl px-5 py-3 text-xs md:text-sm text-navy font-medium">
+              <strong>核心觀念：</strong>同樣的畫面出現在開場、高潮或結尾，意義可能不同；元素的先後、長短與節奏，本身就是文本的一部分。
+            </div>
+          </div>
+        `
+      },
+
+      // 15. 深度訪談法：為什麼用半結構式？
+      {
+        chapterId: '04',
+        chapterLabel: '第三章 第二節｜研究方法',
+        title: '深度訪談法：為什麼用半結構式？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　第二節</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">深度訪談法：為什麼用半結構式？</h2>
+            </div>
+
+            <div class="bg-white border border-navy/10 rounded-2xl overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs md:text-sm">
+                  <thead>
+                    <tr class="bg-navy text-white">
+                      <th class="py-3 px-4 font-bold">訪談類型</th>
+                      <th class="py-3 px-4 font-bold">做法</th>
+                      <th class="py-3 px-4 font-bold">優點</th>
+                      <th class="py-3 px-4 font-bold">限制</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-navy/10">
+                    <tr>
+                      <td class="py-3 px-4 font-bold text-navy">結構式</td>
+                      <td class="py-3 px-4 text-navy-muted">固定題目與順序，近似口頭問卷</td>
+                      <td class="py-3 px-4 text-navy-muted">便於比較</td>
+                      <td class="py-3 px-4 text-navy-muted">難以追問受訪者的獨特經驗</td>
+                    </tr>
+                    <tr class="bg-amberwarm-soft/60">
+                      <td class="py-3 px-4 font-bold text-amberwarm">半結構式（本研究）</td>
+                      <td class="py-3 px-4 text-navy font-medium">事先擬定大綱，可依回答調整順序並追問</td>
+                      <td class="py-3 px-4 text-navy font-medium">兼顧比較與深入</td>
+                      <td class="py-3 px-4 text-navy">需要訪談技巧</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-4 font-bold text-navy">非結構式</td>
+                      <td class="py-3 px-4 text-navy-muted">不預設題目，由對話自然展開</td>
+                      <td class="py-3 px-4 text-navy-muted">彈性最大</td>
+                      <td class="py-3 px-4 text-navy-muted">不易比較，也較耗時</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-2.5">採用半結構式訪談的四個理由</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+                  <div class="font-bold text-navy text-sm"><span class="text-amberwarm mr-1">1.</span>主觀意義</div>
+                  <p class="text-xs text-navy-muted mt-1 leading-relaxed">關心軍人「如何理解」自己的經驗，需要用自己的話描述</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+                  <div class="font-bold text-navy text-sm"><span class="text-amberwarm mr-1">2.</span>需要比較</div>
+                  <p class="text-xs text-navy-muted mt-1 leading-relaxed">在受訪者間比較，並與文本分析、一般民眾對照</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+                  <div class="font-bold text-navy text-sm"><span class="text-amberwarm mr-1">3.</span>可以追問</div>
+                  <p class="text-xs text-navy-muted mt-1 leading-relaxed">就矛盾之處追問，並播放節目片段作為引導</p>
+                </div>
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+                  <div class="font-bold text-navy text-sm"><span class="text-amberwarm mr-1">4.</span>建立信任</div>
+                  <p class="text-xs text-navy-muted mt-1 leading-relaxed">軍中重視紀律、不叫苦，彈性互動有助受訪者分享</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 16. 研究架構：雙軌設計
+      {
+        chapterId: '04',
+        chapterLabel: '第三章｜研究方法',
+        title: '研究架構：雙軌設計',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究方法</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">研究架構：雙軌設計</h2>
+            </div>
+
+            <!-- 雙軌視覺化架構圖 -->
+            <div class="flex flex-col gap-3 my-auto">
+              <!-- 頂層框架 -->
+              <div class="bg-navy text-white rounded-xl py-3.5 px-6 text-center shadow-md">
+                <span class="text-xs font-bold tracking-widest text-amberwarm-light uppercase block">頂層理論框架</span>
+                <div class="font-serif text-lg md:text-xl font-bold mt-0.5">媒介化理論（敏感化概念）：串連文本端與觀看端</div>
+              </div>
+
+              <!-- 雙軌主體 -->
+              <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-center">
+                <div class="md:col-span-4 academic-card bg-white border-2 border-navy rounded-2xl p-5 text-center shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-paper text-navy text-xs font-bold mb-2">左軌｜文本端</span>
+                  <h3 class="font-serif text-xl font-bold text-navy">時間流分析</h3>
+                  <p class="text-sm text-navy-muted mt-1.5">4 個吃播節目、12 支影片</p>
+                  <div class="mt-3 pt-2.5 border-t border-navy/10 text-xs font-bold text-amberwarm">→ 回答研究問題一</div>
+                </div>
+
+                <div class="md:col-span-3 flex flex-col items-center justify-center text-center py-2">
+                  <div class="text-2xl md:text-3xl font-bold text-amberwarm">⇄</div>
+                  <div class="text-xs font-bold text-navy bg-amberwarm-soft px-3 py-1.5 rounded-lg mt-1 border border-amberwarm/30">
+                    影片片段作為訪談引導
+                  </div>
+                </div>
+
+                <div class="md:col-span-4 academic-card bg-white border-2 border-amberwarm rounded-2xl p-5 text-center shadow-sm">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-amberwarm-soft text-amberwarm text-xs font-bold mb-2">右軌｜觀看端</span>
+                  <h3 class="font-serif text-xl font-bold text-navy">半結構式深度訪談</h3>
+                  <p class="text-sm text-navy-muted mt-1.5">9 位現役軍官</p>
+                  <div class="mt-3 pt-2.5 border-t border-navy/10 text-xs font-bold text-amberwarm">→ 回答研究問題二</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 三種連結方式 -->
+            <div class="bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-2.5">兩條路用三種方式連在一起</div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs md:text-sm">
+                <div class="flex gap-2 items-start"><span class="font-bold text-amberwarm shrink-0">① 理論</span><span class="text-navy-muted">兩邊都以媒介化理論為框架</span></div>
+                <div class="flex gap-2 items-start"><span class="font-bold text-amberwarm shrink-0">② 程序</span><span class="text-navy-muted">先分析影片，挑出1至2分鐘片段在訪談時播放請受訪者回應</span></div>
+                <div class="flex gap-2 items-start"><span class="font-bold text-amberwarm shrink-0">③ 詮釋</span><span class="text-navy-muted">把訪談結果和影片分析對照，看呼應與落差</span></div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 17. 文本樣本：四個台灣吃播節目
+      {
+        chapterId: '05',
+        chapterLabel: '第三章｜研究設計',
+        title: '文本樣本：四個台灣吃播節目',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究設計</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">文本樣本：四個台灣吃播節目</h2>
+            </div>
+
+            <div class="bg-white border border-navy/10 rounded-2xl overflow-hidden shadow-sm my-auto">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-navy text-white text-sm">
+                      <th class="py-4 px-5 font-bold">類型</th>
+                      <th class="py-4 px-5 font-bold">節目</th>
+                      <th class="py-4 px-5 font-bold">平台</th>
+                      <th class="py-4 px-5 font-bold">訂閱／追蹤</th>
+                      <th class="py-4 px-5 font-bold">分析層次</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-navy/10 text-sm md:text-base">
+                    <tr class="hover:bg-paper/70"><td class="py-4 px-5 text-navy-muted">奇觀展演</td><td class="py-4 px-5 font-bold text-navy">千千進食中</td><td class="py-4 px-5 text-navy-muted">YouTube</td><td class="py-4 px-5 font-medium text-navy">約 190 萬</td><td class="py-4 px-5"><span class="px-2.5 py-1 rounded bg-navy/10 text-navy text-xs font-bold">中程分析</span></td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-4 px-5 text-navy-muted">奇觀展演</td><td class="py-4 px-5 font-bold text-navy">小慧就愛吃</td><td class="py-4 px-5 text-navy-muted">YouTube</td><td class="py-4 px-5 font-medium text-navy">約 30.4 萬</td><td class="py-4 px-5"><span class="px-2.5 py-1 rounded bg-navy/10 text-navy text-xs font-bold">中程分析</span></td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-4 px-5 text-navy-muted">直播主個人特質</td><td class="py-4 px-5 font-bold text-navy">那個女生Kiki</td><td class="py-4 px-5 text-navy-muted">YouTube</td><td class="py-4 px-5 font-medium text-navy">約 117 萬</td><td class="py-4 px-5"><span class="px-2.5 py-1 rounded bg-navy/10 text-navy text-xs font-bold">中程分析</span></td></tr>
+                    <tr class="hover:bg-paper/70"><td class="py-4 px-5 text-navy-muted">直播主個人特質</td><td class="py-4 px-5 font-bold text-navy">張譯</td><td class="py-4 px-5 text-navy-muted">Instagram 短影音</td><td class="py-4 px-5 font-medium text-navy">約 52.9 萬</td><td class="py-4 px-5"><span class="px-2.5 py-1 rounded bg-amberwarm-soft text-amberwarm text-xs font-bold">近接分析</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <p class="text-sm text-navy-muted bg-paper border border-navy/10 rounded-xl px-5 py-3">
+              兩種類型各選兩個節目，可在類型之間、類型之內比較；涵蓋 YouTube 長影片與 Instagram 短影音。
+              <span class="block text-xs text-navy/50 mt-1">註：訂閱數擷取於 2026 年 11 月 4 日。</span>
+            </p>
+          </div>
+        `
+      },
+
+      // 18. 12支影片怎麼選、怎麼分析？
+      {
+        chapterId: '05',
+        chapterLabel: '第三章｜研究設計',
+        title: '12支影片怎麼選、怎麼分析？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究設計</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">12支影片怎麼選、怎麼分析？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm">
+                <div class="text-xs font-bold tracking-widest text-amberwarm uppercase mb-2">抽樣方式</div>
+                <h3 class="text-lg font-bold text-navy">每個節目選 3 支</h3>
+                <ul class="mt-3 space-y-2 text-sm text-navy-muted">
+                  <li class="flex gap-2"><span class="font-bold text-amberwarm">①</span> 觀看數最高的一支</li>
+                  <li class="flex gap-2"><span class="font-bold text-amberwarm">②</span> 兩支兼顧近期上傳與主題代表性</li>
+                </ul>
+                <div class="mt-4 pt-4 border-t border-navy/10 grid grid-cols-2 gap-3 text-center">
+                  <div class="bg-paper rounded-lg p-3">
+                    <div class="font-serif font-bold text-lg text-navy">9 支 YouTube</div>
+                    <div class="text-xs text-navy-muted">約 3 小時 37 分</div>
+                  </div>
+                  <div class="bg-paper rounded-lg p-3">
+                    <div class="font-serif font-bold text-lg text-navy">3 支 Instagram</div>
+                    <div class="text-xs text-navy-muted">約 9 分鐘</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="academic-card bg-navy text-white rounded-2xl p-6 shadow-sm">
+                <div class="text-xs font-bold tracking-widest text-amberwarm-light uppercase mb-2">分析結構</div>
+                <div class="space-y-3 mt-3">
+                  <div class="bg-white/10 rounded-xl p-3.5">
+                    <span class="font-bold text-amberwarm-light">流程：</span>
+                    <span class="text-sm text-white/85">段落排序與時間比例</span>
+                  </div>
+                  <div class="bg-white/10 rounded-xl p-3.5">
+                    <span class="font-bold text-amberwarm-light">情節：</span>
+                    <span class="text-sm text-white/85">食物、視聽、互動</span>
+                  </div>
+                  <div class="bg-white/10 rounded-xl p-3.5">
+                    <span class="font-bold text-amberwarm-light">特色：</span>
+                    <span class="text-sm text-white/85">人設、商業與景觀</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6步驟流程圖 -->
+            <div class="bg-white border border-navy/10 rounded-xl p-4 shadow-sm">
+              <div class="text-xs font-bold tracking-widest text-navy-muted mb-3 uppercase">6 步驟分析流程</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center text-xs">
+                ${[
+                  '1 預備觀看', '2 切分段落', '3 時間流記錄',
+                  '4 依流程情節特色整理', '5 類型比較', '6 回應問題一、挑片段'
+                ].map((step, i) => `
+                  <div class="p-2.5 rounded-lg ${i === 5 ? 'bg-amberwarm text-white font-bold' : 'bg-paper text-navy font-medium border border-navy/10'} flex items-center justify-center">
+                    ${step}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 19. 訪談對象與訪談大綱
+      {
+        chapterId: '05',
+        chapterLabel: '第三章｜研究設計',
+        title: '訪談對象與訪談大綱',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究設計</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">訪談對象與訪談大綱</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 my-auto">
+              <!-- 受訪者輪廓 -->
+              <div class="md:col-span-5 academic-card bg-navy text-white rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="text-xs font-bold tracking-widest text-amberwarm-light uppercase mb-2">受訪者輪廓</div>
+                  <div class="font-serif text-3xl font-black text-white">9 位<span class="text-lg font-medium text-white/80 ml-2">常備役軍官</span></div>
+                  <div class="space-y-2.5 mt-4 text-sm text-white/85">
+                    <div class="bg-white/10 rounded-lg px-3.5 py-2"><strong>階級：</strong>中尉 1、上尉 3、少校 2、中校 3</div>
+                    <div class="bg-white/10 rounded-lg px-3.5 py-2"><strong>兵科：</strong>政戰 8 位、通信 1 位</div>
+                    <div class="bg-white/10 rounded-lg px-3.5 py-2"><strong>性別：</strong>女 6 位、男 3 位</div>
+                    <div class="bg-white/10 rounded-lg px-3.5 py-2"><strong>年資：</strong>3 至 18 年｜近半年每月觀看 3 次以上</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 訪談大綱 A-F -->
+              <div class="md:col-span-7 bg-white border border-navy/10 rounded-2xl p-6 shadow-sm">
+                <div class="text-xs font-bold tracking-widest text-navy-muted uppercase mb-3">訪談大綱（A–F）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  ${[
+                    { k: 'A', t: '軍旅工作環境', d: '作息、壓力與放鬆方式' },
+                    { k: 'B', t: '手機與媒體', d: '下勤後的手機使用' },
+                    { k: 'C', t: '觀看經驗', d: '動機、情境、偏好與感受' },
+                    { k: 'D', t: '文本引導', d: '播放節目片段後提問' },
+                    { k: 'E', t: '影響與意義', d: '看完後的變化、與軍中飲食比較' },
+                    { k: 'F', t: '結束', d: '補充與建議' }
+                  ].map(item => `
+                    <div class="p-3 rounded-xl bg-paper border border-navy/10 flex items-start gap-3">
+                      <span class="w-7 h-7 rounded-lg bg-amberwarm text-white font-bold text-xs flex items-center justify-center shrink-0">${item.k}</span>
+                      <div>
+                        <div class="font-bold text-navy">${item.t}</div>
+                        <div class="text-xs text-navy-muted mt-0.5">${item.d}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-amberwarm-soft/70 border border-amberwarm/30 rounded-xl px-5 py-3 text-xs md:text-sm text-navy font-medium">
+              <strong>執行細節：</strong>每位 60 至 90 分鐘、營區外進行；樣本數依「資訊力」（Malterud 等，2016）判斷。
+            </div>
+          </div>
+        `
+      },
+
+      // 20. 訪談資料怎麼分析？
+      {
+        chapterId: '05',
+        chapterLabel: '第三章｜研究設計',
+        title: '訪談資料怎麼分析？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究設計</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">訪談資料怎麼分析？</h2>
+              <p class="text-sm text-navy-muted mt-1">參考黃士芳（2025）：以媒介化為概念框架，把逐字稿歸入三個層次，並以受訪者的直接引述支持詮釋。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-t-4 border-t-navy">
+                <div class="text-xs font-bold text-amberwarm mb-1">層次一</div>
+                <h3 class="text-xl font-bold text-navy">觀看的情境</h3>
+                <p class="text-sm text-navy-muted mt-2.5 leading-relaxed">觀看如何嵌入軍人的生活：營內下勤時間與手機管制，以及放假、營外休閒等時刻</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-t-4 border-t-amberwarm">
+                <div class="text-xs font-bold text-amberwarm mb-1">層次二</div>
+                <h3 class="text-xl font-bold text-navy">觀看的經驗與感受</h3>
+                <p class="text-sm text-navy-muted mt-2.5 leading-relaxed">如何理解所看的吃播，參照第 13 頁的四類觀看經驗</p>
+              </div>
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-6 shadow-sm border-t-4 border-t-amberwarm-light">
+                <div class="text-xs font-bold text-amberwarm mb-1">層次三</div>
+                <h3 class="text-xl font-bold text-navy">觀看的累積與意義</h3>
+                <p class="text-sm text-navy-muted mt-2.5 leading-relaxed">從認識、使用到是否依賴（許鉦揚，2020）</p>
+              </div>
+            </div>
+
+            <div class="bg-navy text-white rounded-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-xs font-bold tracking-widest text-amberwarm-light">動機比較</span>
+              <p class="text-sm md:text-base font-medium">軍人自述的動機 <span class="text-amberwarm-light mx-1.5">⇄</span> 一般民眾的動機整理，檢視相同、不同、新出現的動機。</p>
+            </div>
+          </div>
+        `
+      },
+
+      // 21. 如何保護受訪者？（研究倫理）
+      {
+        chapterId: '06',
+        chapterLabel: '第三章｜研究倫理',
+        title: '如何保護受訪者？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">第三章　研究倫理</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">如何保護受訪者？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-auto">
+              ${[
+                { t: '審查與許可', d: '送研究倫理審查，並依規定向單位申請許可' },
+                { t: '文本使用', d: '公開影片標示出處；留言隱去帳號' },
+                { t: '知情同意', d: '簽署同意書，可隨時退出、資料銷毀' },
+                { t: '匿名與保密', d: '代碼取代姓名；不蒐集單位與番號' },
+                { t: '風險因應', d: '營區外、非勤務時段；可拒答或中止' },
+                { t: '回饋', d: '回答沒有對錯；結束後提供結果摘要' }
+              ].map((item, idx) => `
+                <div class="academic-card bg-white border border-navy/10 rounded-xl p-5 shadow-sm">
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <span class="w-6 h-6 rounded-full bg-amberwarm text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <h3 class="font-bold text-navy">${item.t}</h3>
+                  </div>
+                  <p class="text-sm text-navy-muted leading-relaxed">${item.d}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="bg-amberwarm-soft/80 border-l-4 border-amberwarm rounded-xl px-6 py-4 text-sm md:text-base text-navy leading-relaxed">
+              <strong>研究者反思提示：</strong>研究者亦為現役軍人：熟悉軍旅情境有助建立信任，但需保持反思，避免把熟悉的經驗視為理所當然。
+            </div>
+          </div>
+        `
+      },
+
+      // 22. 這份研究能帶來什麼？（預期貢獻）
+      {
+        chapterId: '06',
+        chapterLabel: '預期貢獻',
+        title: '這份研究能帶來什麼？',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">預期貢獻</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">這份研究能帶來什麼？</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+              <div class="academic-card bg-navy text-white rounded-2xl p-7 md:p-8 shadow-md flex flex-col">
+                <span class="inline-block w-fit px-3 py-1 rounded-full bg-white/10 text-amberwarm-light text-xs font-bold tracking-widest mb-4">ACADEMIC</span>
+                <h3 class="font-serif text-2xl font-bold mb-5">學術上</h3>
+                <ul class="space-y-4 text-sm md:text-base text-white/90">
+                  <li class="flex items-start gap-3"><span class="text-amberwarm-light font-bold">✦</span>首次把軍人納入吃播研究</li>
+                  <li class="flex items-start gap-3"><span class="text-amberwarm-light font-bold">✦</span>以時間流檢視新平台上的吃播文本</li>
+                  <li class="flex items-start gap-3"><span class="text-amberwarm-light font-bold">✦</span>以媒介化視角理解「被動、感官取向」的媒介觀看</li>
+                </ul>
+              </div>
+
+              <div class="academic-card bg-white border border-navy/15 rounded-2xl p-7 md:p-8 shadow-md flex flex-col">
+                <span class="inline-block w-fit px-3 py-1 rounded-full bg-amberwarm-soft text-amberwarm text-xs font-bold tracking-widest mb-4">PRACTICAL</span>
+                <h3 class="font-serif text-2xl font-bold text-navy mb-5">實務上</h3>
+                <ul class="space-y-4 text-sm md:text-base text-navy-muted">
+                  <li class="flex items-start gap-3"><span class="text-amberwarm font-bold">✦</span>了解官兵在正式輔導之外的放鬆方式</li>
+                  <li class="flex items-start gap-3"><span class="text-amberwarm font-bold">✦</span>作為單位規劃休閒、宣導健康飲食與媒介素養的參考</li>
+                  <li class="flex items-start gap-3"><span class="text-amberwarm font-bold">✦</span>為後續更大樣本或不同軍種的研究奠基</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="h-1"></div>
+          </div>
+        `
+      },
+
+      // 23. 研究進度與後續工作
+      {
+        chapterId: '06',
+        chapterLabel: '下一步',
+        title: '研究進度與後續工作',
+        render: () => `
+          <div class="h-full flex flex-col justify-between gap-6">
+            <div>
+              <span class="text-xs font-bold tracking-[0.18em] text-amberwarm">下一步</span>
+              <h2 class="font-serif text-2xl md:text-4xl font-bold text-navy mt-1">研究進度與後續工作</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+              <div class="academic-card bg-white border border-navy/10 rounded-2xl p-7 shadow-sm border-t-4 border-t-navy">
+                <div class="flex items-center justify-between mb-5">
+                  <h3 class="font-serif text-2xl font-bold text-navy">已完成</h3>
+                  <span class="px-3 py-1 rounded-full bg-navy text-white text-xs font-bold">DONE</span>
+                </div>
+                <ul class="space-y-4 text-sm md:text-base text-navy">
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-navy/10 text-navy flex items-center justify-center text-xs font-bold shrink-0">✓</span>第一至三章撰寫</li>
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-navy/10 text-navy flex items-center justify-center text-xs font-bold shrink-0">✓</span>4 個節目、12 支影片選樣</li>
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-navy/10 text-navy flex items-center justify-center text-xs font-bold shrink-0">✓</span>訪談大綱與同意書</li>
+                </ul>
+              </div>
+
+              <div class="academic-card bg-amberwarm-soft/50 border border-amberwarm/30 rounded-2xl p-7 shadow-sm border-t-4 border-t-amberwarm">
+                <div class="flex items-center justify-between mb-5">
+                  <h3 class="font-serif text-2xl font-bold text-navy">接下來</h3>
+                  <span class="px-3 py-1 rounded-full bg-amberwarm text-white text-xs font-bold">NEXT</span>
+                </div>
+                <ul class="space-y-4 text-sm md:text-base text-navy">
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-amberwarm text-white flex items-center justify-center text-xs font-bold shrink-0">→</span>送研究倫理審查、申請單位許可</li>
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-amberwarm text-white flex items-center justify-center text-xs font-bold shrink-0">→</span>進行時間流分析，挑選訪談片段</li>
+                  <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-amberwarm text-white flex items-center justify-center text-xs font-bold shrink-0">→</span>進行訪談並分析，撰寫第四、五章</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="h-1"></div>
+          </div>
+        `
+      },
+
+      // 24. 結尾頁
+      {
+        chapterId: '',
+        chapterLabel: '結尾頁',
+        title: '敬請指導',
+        isCover: true,
+        render: () => `
+          <div class="h-full w-full flex flex-col items-center justify-center text-center bg-navy bg-subtle-grid text-white p-8 md:p-14 -m-5 md:-m-[28px_48px_24px_48px] w-[calc(100%+40px)] md:w-[calc(100%+96px)] min-h-[calc(100%+38px)] md:min-h-[calc(100%+52px)] relative overflow-hidden">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div class="w-[420px] h-[420px] rounded-full bg-amberwarm/10 blur-3xl"></div>
+            </div>
+            <div class="relative z-10 max-w-2xl">
+              <p class="text-sm md:text-base tracking-[0.2em] text-white/70 mb-4">吃播怎麼播？如何看？軍人解讀吃播初探</p>
+              <div class="w-16 h-1 bg-amberwarm mx-auto mb-8 rounded-full"></div>
+              <h2 class="font-serif text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.2em] text-amberwarm-light">敬請指導</h2>
+              <div class="mt-12 pt-8 border-t border-white/15 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-10 text-sm md:text-base tracking-wider text-white/85">
+                <span>研究生　<strong class="text-white font-bold">許曜年</strong></span>
+                <span class="hidden sm:inline text-white/30">｜</span>
+                <span>指導教授　<strong class="text-white font-bold">謝奇任 教授</strong></span>
+              </div>
+              <button onclick="goToSlide(1)" class="mt-10 px-6 py-2.5 rounded-full bg-white/10 hover:bg-amberwarm border border-white/20 text-xs md:text-sm tracking-widest transition cursor-pointer">
+                回到封面頁
+              </button>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let currentIndex = 0;
+
+    const slideHeader = document.getElementById('slide-header');
+    const slideFooter = document.getElementById('slide-footer');
+    const slideContent = document.getElementById('slide-content');
+    const headerChapter = document.getElementById('header-chapter');
+    const headerPageNum = document.getElementById('header-page-num');
+    const currentPageEl = document.getElementById('current-page');
+    const progressBar = document.getElementById('progress-bar');
+    const footerChapterBadge = document.getElementById('footer-chapter-badge');
+    const chapterPills = document.getElementById('chapter-pills');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    // 初始化頂部章節導航膠囊
+    function renderChapterPills() {
+      const activeChapterId = slides[currentIndex].chapterId;
+      chapterPills.innerHTML = chapters.map(ch => {
+        const isActive = ch.id === activeChapterId;
+        return `
+          <button onclick="goToSlide(${ch.startSlide})"
+            class="px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer whitespace-nowrap
+            ${isActive ? 'bg-navy text-white shadow-sm' : 'text-navy/55 hover:text-navy hover:bg-navy/5'}"
+            title="${ch.label}">
+            ${ch.id}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 渲染當前投影片
+    function renderSlide() {
+      const slide = slides[currentIndex];
+      const pageNum = currentIndex + 1;
+
+      // 切換封面/結尾與內頁的頁首頁尾顯示
+      if (slide.isCover) {
+        slideHeader.classList.add('hidden');
+        slideFooter.classList.add('hidden');
+      } else {
+        slideHeader.classList.remove('hidden');
+        slideFooter.classList.remove('hidden');
+      }
+
+      // 重新觸發動畫
+      slideContent.style.animation = 'none';
+      void slideContent.offsetHeight;
+      slideContent.style.animation = null;
+
+      slideContent.innerHTML = slide.render();
+      slideContent.scrollTop = 0;
+
+      // 更新導航與頁碼
+      headerChapter.textContent = slide.chapterLabel;
+      headerPageNum.textContent = `${pageNum} / ${slides.length}`;
+      currentPageEl.textContent = pageNum;
+      footerChapterBadge.textContent = slide.chapterLabel;
+      progressBar.style.width = `${(pageNum / slides.length) * 100}%`;
+
+      btnPrev.disabled = currentIndex === 0;
+      btnNext.disabled = currentIndex === slides.length - 1;
+
+      renderChapterPills();
+    }
+
+    function goToSlide(pageNum) {
+      const idx = Math.max(0, Math.min(slides.length - 1, pageNum - 1));
+      currentIndex = idx;
+      renderSlide();
+      closeOverview();
+    }
+
+    function nextSlide() {
+      if (currentIndex < slides.length - 1) {
+        currentIndex++;
+        renderSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderSlide();
+      }
+    }
+
+    // 目錄總覽
+    const overviewModal = document.getElementById('overview-modal');
+    const overviewGrid = document.getElementById('overview-grid');
+
+    function openOverview() {
+      overviewGrid.innerHTML = slides.map((s, i) => `
+        <button onclick="goToSlide(${i + 1})"
+          class="text-left p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between min-h-[104px]
+          ${i === currentIndex ? 'bg-amberwarm border-amberwarm-light text-white shadow-lg' : 'bg-white/5 hover:bg-white/15 border-white/10 text-white'}">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="${i === currentIndex ? 'text-white/90 font-bold' : 'text-amberwarm-light'}">${s.chapterLabel}</span>
+            <span class="opacity-60 font-mono">${String(i + 1).padStart(2, '0')}</span>
+          </div>
+          <div class="font-bold text-sm leading-snug line-clamp-2">${s.title}</div>
+        </button>
+      `).join('');
+
+      overviewModal.classList.remove('hidden');
+      requestAnimationFrame(() => overviewModal.classList.remove('opacity-0'));
+    }
+
+    function closeOverview() {
+      overviewModal.classList.add('opacity-0');
+      setTimeout(() => overviewModal.classList.add('hidden'), 200);
+    }
+
+    // 全螢幕切換
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const iconFsEnter = document.getElementById('icon-fs-enter');
+    const iconFsExit = document.getElementById('icon-fs-exit');
+    const fsLabel = document.getElementById('fs-label');
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = !!document.fullscreenElement;
+      iconFsEnter.classList.toggle('hidden', isFs);
+      iconFsExit.classList.toggle('hidden', !isFs);
+      fsLabel.textContent = isFs ? '退出全螢幕' : '全螢幕';
+    });
+
+    // 事件監聽
+    btnPrev.addEventListener('click', prevSlide);
+    btnNext.addEventListener('click', nextSlide);
+    document.getElementById('btn-overview').addEventListener('click', openOverview);
+    document.getElementById('btn-close-overview').addEventListener('click', closeOverview);
+    btnFullscreen.addEventListener('click', toggleFullscreen);
+
+    // 鍵盤快捷鍵
+    document.addEventListener('keydown', (e) => {
+      if (!overviewModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeOverview();
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'o' || e.key === 'O') {
+        openOverview();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    // 啟動簡報
+    renderSlide();
+  </script>
+</body>
+</html>
